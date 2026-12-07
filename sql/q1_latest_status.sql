@@ -1,0 +1,4 @@
+-- Q1. Latest status
+-- Question: For each station, its latest snapshot with the name and the percentage of the station that is full.
+-- Use: ROW_NUMBER. Tables: sample_status, sample_stations.
+-- Comment: (replace this text with your interpretation of the result, in one or two sentences)

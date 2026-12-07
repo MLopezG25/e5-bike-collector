@@ -1,0 +1,4 @@
+-- Q7. Emptied
+-- Question: How many times each station became empty (bikes in the previous snapshot, none in the current one), ranked.
+-- Use: LAG and a ranking function. Table: sample_status.
+-- Comment: (replace this text with your interpretation of the result, in one or two sentences)

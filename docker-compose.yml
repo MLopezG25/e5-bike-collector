@@ -1,0 +1,29 @@
+# PostgreSQL + your collector. Start with:  docker compose up -d --build
+# Check the collector:                      docker compose logs -f collector
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: bikes
+      POSTGRES_PASSWORD: bikes
+      POSTGRES_DB: bikes
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    restart: unless-stopped
+
+  collector:
+    build: .
+    environment:
+      GBFS_URL: https://api.citybik.es/gbfs/2/bicicorunha/gbfs.json
+      DATABASE_URL: postgresql+psycopg2://bikes:bikes@db:5432/bikes
+      EVERY_SECONDS: "300"
+    volumes:
+      - ./logs:/app/logs          # the log file stays on your computer
+    depends_on:
+      - db
+    restart: unless-stopped       # starts again after an error or a reboot
+
+volumes:
+  pgdata:

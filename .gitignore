@@ -1,0 +1,6 @@
+data/
+logs/*
+!logs/collector_sample.log
+.venv/
+.ipynb_checkpoints/
+__pycache__/

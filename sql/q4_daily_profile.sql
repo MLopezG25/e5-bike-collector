@@ -1,0 +1,4 @@
+-- Q4. Daily profile
+-- Question: The average percentage of bikes available for each hour of the day, on weekdays and at weekends, in two columns.
+-- Use: EXTRACT(hour ...), EXTRACT(isodow ...). Tables: sample_status, sample_stations.
+-- Comment: (replace this text with your interpretation of the result, in one or two sentences)

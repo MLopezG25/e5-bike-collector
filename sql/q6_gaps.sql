@@ -1,0 +1,4 @@
+-- Q6. Gaps
+-- Question: The periods when the collector stored nothing for more than ten minutes, with start, end and duration.
+-- Use: LAG. Table: sample_status.
+-- Comment: (replace this text with your interpretation of the result, in one or two sentences)
