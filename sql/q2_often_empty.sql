@@ -1,0 +1,4 @@
+-- Q2. Often empty
+-- Question: The five stations with the highest percentage of snapshots with no bikes.
+-- Use: RANK. Explain in the comment what happens with ties. Tables: sample_status, sample_stations.
+-- Comment: (replace this text with your interpretation of the result, in one or two sentences)

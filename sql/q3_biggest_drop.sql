@@ -1,0 +1,4 @@
+-- Q3. Biggest drop
+-- Question: The five largest decreases in the number of bikes between two consecutive snapshots of the same station.
+-- Use: LAG. Only compare snapshots that are five minutes apart. Table: sample_status.
+-- Comment: (replace this text with your interpretation of the result, in one or two sentences)

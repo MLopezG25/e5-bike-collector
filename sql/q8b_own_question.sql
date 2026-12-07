@@ -1,0 +1,4 @@
+-- Q8b. Own question of member B (individual)
+-- Question: (your question about YOUR collected data)
+-- Use: (the window function you use and why the question needs it). Table: station_status.
+-- Comment: (replace this text with your interpretation of the result)

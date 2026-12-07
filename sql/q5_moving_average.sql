@@ -1,0 +1,4 @@
+-- Q5. Moving average
+-- Question: For station 1, the average number of bikes in the last hour at each moment, by rows (ROWS) and by time (RANGE), around 9 April at 14:00.
+-- Use: AVG ... OVER with ROWS and with RANGE. Explain the difference in the comment. Table: sample_status.
+-- Comment: (replace this text with your interpretation of the result, in one or two sentences)
