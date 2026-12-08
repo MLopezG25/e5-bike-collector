@@ -6,7 +6,40 @@ Tablero del proyecto: [E5 Bike collector](https://github.com/users/MLopezG25/pro
 
 ## 1. Cómo se ejecuta
 
-(Pendiente: los pasos para arrancar PostgreSQL y el colector con Docker y para lanzar los notebooks, de forma que alguien que no haya visto el proyecto pueda seguirlos.)
+Hace falta Docker con Compose. Desde la raíz del repositorio:
+
+```powershell
+docker compose up -d --build       # arranca PostgreSQL y el colector
+docker compose logs -f collector   # para ver lo que va haciendo (Ctrl+C no lo para)
+```
+
+No hay que preparar nada más: el colector crea las tablas con `schema.sql` al arrancar y luego va guardando las estaciones y sus estados. La configuración está en el `environment` del `docker-compose.yml` (`GBFS_URL`, `DATABASE_URL` y `EVERY_SECONDS`).
+
+El log se escribe a la vez en `logs/collector.log` (el directorio está montado desde el portátil) y en la salida del contenedor, así que también se puede seguir desde otra ventana:
+
+```powershell
+tail -f logs/collector.log        # o, en PowerShell: Get-Content logs/collector.log -Wait -Tail 20
+```
+
+Con `docker compose down` se para todo y **los datos siguen en el volumen `pgdata`**; solo se borran con `docker compose down -v`.
+
+Para consultar la base desde el portátil:
+
+```powershell
+docker compose exec db psql -U bikes -d bikes
+```
+
+Los notebooks se lanzan con Jupyter desde la raíz:
+
+```powershell
+python -m venv .venv
+.venv\Scripts\pip install -r requirements.txt
+.venv\Scripts\jupyter notebook notebooks/E5_analysis.ipynb
+```
+
+Antes de ejecutar `E5_analysis.ipynb` tiene que estar el `db` levantado, porque conecta a `localhost:5432` con el usuario `bikes`. Si en el 5432 tienes otro PostgreSQL, páralo antes (`docker stop <nombre>`) o el `db` del compose no podrá arrancar.
+
+Para probar sin internet, `python mock_gbfs.py` levanta un feed simulado en `http://localhost:8001/gbfs.json` (25 estaciones inventadas); el colector se lanza contra él con `GBFS_URL=http://localhost:8001/gbfs.json` (si el colector va dentro de Docker, `http://host.docker.internal:8001/gbfs.json`).
 
 ## 2. El feed
 
@@ -43,7 +76,14 @@ El esquema está en [schema.sql](schema.sql). Todo va con `CREATE TABLE IF NOT E
 
 ## 4. Docker
 
-(Pendiente: cómo corre el colector en Docker, qué pasa si hay un error o se reinicia el equipo, y dónde quedan los datos y el log.)
+Todo corre con `docker compose`, que levanta dos servicios:
+
+- **`db`**: PostgreSQL 16, con el usuario, la contraseña y la base `bikes`. Publica el puerto 5432 para poder consultarla desde el portátil. Los datos van al volumen `pgdata`, así que sobreviven a `docker compose down` (para borrarlos hay que usar `docker compose down -v`).
+- **`collector`**: la imagen que construye el `Dockerfile` con `python:3.12-slim`. Copia `collector.py` y `schema.sql` y ejecuta el colector. El directorio `logs/` está montado desde el portátil, así que el log se escribe en `logs/collector.log` y se puede abrir directamente.
+
+Los dos tienen `restart: unless-stopped`: si el colector falla o el equipo se reinicia, Docker los vuelve a levantar solo. El colector arranca antes que la base muchas veces, y por eso el código espera y reintenta la conexión cada 5 segundos en lugar de caerse; lo mismo hace si el feed no responde (reintenta cada 30 s).
+
+El colector no para nunca por un error: cada fallo va al log y se reintenta en la ronda siguiente. El bucle de rondas pide `station_status` cada `max(EVERY_SECONDS, ttl)` segundos (300 s con el feed real, que publica `ttl` 0), inserta con `ON CONFLICT DO NOTHING` y apunta en el log una línea por ronda con las filas recibidas y las insertadas.
 
 ## 5. Comprobación de 24 horas
 
