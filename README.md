@@ -115,9 +115,9 @@ Una hora completa son **12 rondas × 79 estaciones = 948 filas**. La hora 21:00 
 
 - **18:00 — solo 2 rondas.** Es la primera prueba del montaje: el colector se paró al rato de arrancar mientras comprobábamos que la base y el colector levantaban bien con Docker.
 - **No aparece la hora 19:00.** Es el hueco entre esa primera prueba y el arranque definitivo.
-- **20:00 — 10 rondas en vez de 12.** A las 20:28 se reconstruyó la imagen al fusionar el issue #6 (el bucle de rondas) y el contenedor estuvo parado hasta las 20:31. Desde ese arranque no se ha perdido ninguna ronda.
+- **20:00 — 10 rondas en vez de 12.** Las seis primeras son del código anterior (de 20:03 a 20:28, antes de fusionar el issue #6) y las cuatro siguientes del actual (de 20:31 a 20:46, después de reconstruir la imagen con el #6 dentro; en ese cambio no se perdió ninguna ronda). Faltan las de **20:51 y 20:56**, que no llegaron a hacerse: el contenedor se quedó congelado unos quince minutos (el equipo entró en suspensión) y la ronda siguiente ya es la de las 21:01:27. En el log se nota: los segundos pasan de `:08` a `:27` y **no hay líneas de arranque**, porque el proceso no murió, siguió donde estaba. Es justo el tipo de hueco que busca la Q6 en la muestra.
 
-El final del log está en [collector_sample.log](logs/collector_sample.log): una línea por ronda del `collector.py` actual, con las filas recibidas y las insertadas. Ahí se ve también el refresco horario de las estaciones (`21:41:27 INFO estaciones guardadas: 79`), que es lo que se cuenta en la sección 4.
+El final del log está en [collector_sample.log](logs/collector_sample.log), tal cual sale de `tail -n 50 logs/collector.log` (el fichero tiene menos de 50 líneas, así que sale entero): se ven los dos arranques y ese hueco de quince minutos. Ahí se ve también el refresco horario de las estaciones (`21:41:27 INFO estaciones guardadas: 79`), que es lo que se cuenta en la sección 4.
 
 
 ## 6. Análisis
