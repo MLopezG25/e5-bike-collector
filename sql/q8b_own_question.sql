@@ -1,46 +1,41 @@
 -- Q8b. Pregunta propia de B (individual)
--- Pregunta: ¿cuál es el periodo seguido más largo que ha pasado cada estación sin bicis, y cuándo fue? (las 10 estaciones con la racha más larga)
--- Usa: LAG para marcar dónde empieza cada racha vacía y SUM(...) OVER como suma acumulada para numerar las rachas (técnica «gaps and islands»); después ROW_NUMBER para quedarse con la racha más larga de cada estación. Hace falta una función ventana porque cada foto se compara con la anterior de la misma estación. Tabla: station_status.
--- Comentario: con 30 minutos de datos propios (8 de diciembre, de 22:03 a 22:33 hora local, una ronda por minuto), 8 de las 79 estaciones se quedaron sin bicis en algún momento. Cantons - Alameda y Plaza De Pontevedra estuvieron vacías las 31 fotos, y Plaza de Portugal 30 de 31: su racha real es más larga de lo que se ve, porque ya estaban vacías al empezar y seguían así al acabar. En Puerto - Palexco, Obelisco, Puerta Real y Paseo de Los Puentes la racha duró entre 11 y 14 minutos y terminó cuando alguien devolvió una bici. Casi todas son estaciones del centro: un martes por la noche la gente se lleva las bicis del centro hacia casa y nadie las repone hasta la mañana. Con tan poco tiempo la duración está limitada a 30 minutos; con más horas la misma consulta mostraría rachas completas.
-WITH marcadas AS (
+-- Pregunta: ¿qué estaciones tienen más rotación, es decir, cuántas bicis entran y salen en total, y en cuáles entran más de las que salen o al revés? (las 10 primeras)
+-- Usa: LAG para comparar cada foto con la anterior de la misma estación (solo si están a 10 minutos o menos, para no sumar lo que cambió durante un hueco de la recogida) y RANK para ordenar las estaciones por rotación. Hace falta una función ventana porque las entradas y salidas no están en el feed: salen de la diferencia entre fotos consecutivas. Tabla: station_status.
+-- Comentario: con 30 minutos de datos propios (martes 8 de diciembre, de 22:03 a 22:33 hora local, una ronda por minuto), 55 de las 79 estaciones cambiaron alguna vez y en total se contaron 113 entradas y 91 salidas. Plaza de Tabacos es la de más rotación (17 movimientos) y casi todo son salidas: pasó de 18 a 9 bicis entre las 22:23 y las 22:29, más de una bici por minuto durante 6 minutos seguidos. Parque del Agra es lo contrario: recibe 9 bicis y solo salen 3. Con RANK hay empates (dos quintas y cuatro octavas), por eso salen 11 filas. La cifra es un mínimo: si en el mismo minuto sale una bici y entra otra, la foto no cambia y LAG no lo ve.
+WITH cambios AS (
     SELECT
         station_id,
-        last_reported,
-        num_bikes_available = 0 AS vacia,
-        -- Empieza una racha nueva si la estación pasa a estar vacía
-        -- o si hay un hueco de más de 10 minutos desde la foto anterior.
-        CASE WHEN num_bikes_available = 0
-              AND (LAG(num_bikes_available) OVER w > 0
-                   OR LAG(num_bikes_available) OVER w IS NULL
-                   OR last_reported - LAG(last_reported) OVER w > INTERVAL '10 minutes')
-             THEN 1 ELSE 0 END AS empieza
+        num_bikes_available - LAG(num_bikes_available) OVER w AS cambio,
+        last_reported - LAG(last_reported) OVER w AS desde_anterior
     FROM station_status
     WINDOW w AS (PARTITION BY station_id ORDER BY last_reported)
 ),
-numeradas AS (
-    -- La suma acumulada de los inicios da el mismo número a todas las fotos de una racha.
-    SELECT *, SUM(empieza) OVER (PARTITION BY station_id ORDER BY last_reported) AS racha
-    FROM marcadas
-),
-rachas AS (
+por_estacion AS (
     SELECT
         station_id,
-        racha,
-        MIN(last_reported) AS vacia_desde,
-        MAX(last_reported) AS vacia_hasta,
-        MAX(last_reported) - MIN(last_reported) AS duracion,
-        COUNT(*) AS fotos
-    FROM numeradas
-    WHERE vacia
-    GROUP BY station_id, racha
+        SUM(GREATEST(cambio, 0))  AS entradas,   -- subidas: bicis devueltas
+        SUM(GREATEST(-cambio, 0)) AS salidas,    -- bajadas: bicis alquiladas
+        SUM(ABS(cambio))          AS rotacion,
+        COUNT(*) FILTER (WHERE cambio <> 0) AS fotos_con_cambio
+    FROM cambios
+    WHERE cambio IS NOT NULL
+      AND desde_anterior <= INTERVAL '10 minutes'
+    GROUP BY station_id
 ),
-mas_larga AS (
-    SELECT *, ROW_NUMBER() OVER (PARTITION BY station_id ORDER BY duracion DESC, vacia_desde) AS rn
-    FROM rachas
+ranking AS (
+    SELECT *, RANK() OVER (ORDER BY rotacion DESC) AS puesto
+    FROM por_estacion
 )
-SELECT m.station_id, s.name, m.vacia_desde, m.vacia_hasta, m.duracion, m.fotos
-FROM mas_larga m
+SELECT
+    r.puesto,
+    s.name,
+    s.capacity,
+    r.entradas,
+    r.salidas,
+    r.entradas - r.salidas AS balance,
+    r.rotacion,
+    r.fotos_con_cambio
+FROM ranking r
 JOIN stations s USING (station_id)
-WHERE m.rn = 1
-ORDER BY m.duracion DESC
-LIMIT 10;
+WHERE r.puesto <= 10
+ORDER BY r.puesto, s.name;
