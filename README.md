@@ -85,9 +85,37 @@ Los dos tienen `restart: unless-stopped`: si el colector falla o el equipo se re
 
 El colector no para nunca por un error: cada fallo va al log y se reintenta en la ronda siguiente. El bucle de rondas pide `station_status` cada `max(EVERY_SECONDS, ttl)` segundos (300 s con el feed real, que publica `ttl` 0), inserta con `ON CONFLICT DO NOTHING` y apunta en el log una línea por ronda con las filas recibidas y las insertadas.
 
-## 5. Comprobación de 24 horas
+## 5. Comprobación de la recogida
 
-(Pendiente: la consulta que cuenta las instantáneas por hora, el resultado en una tabla y la explicación de las horas con menos filas de las esperadas. El final del log está en `logs/collector_sample.log`.)
+El colector lleva guardando datos desde el **8 de diciembre a las 18:19 UTC**. El ejercicio se entrega el mismo día, así que **no hay 24 horas de recogida**: esta comprobación se hace con las **2 horas** que hay hasta la última foto de la tabla (20:45 UTC). El contenedor se queda corriendo con `restart: unless-stopped`, de modo que la serie sigue creciendo después de la entrega; lo que hay aquí es lo que estaba guardado al escribir esto.
+
+La consulta que cuenta las instantáneas por hora:
+
+```sql
+SELECT date_trunc('hour', last_reported)       AS hora,
+       count(*)                                AS instantaneas,
+       count(DISTINCT station_id)              AS estaciones,
+       count(*) / count(DISTINCT station_id)   AS rondas_por_estacion
+FROM station_status
+GROUP BY hora
+ORDER BY hora;
+```
+
+Resultado:
+
+| hora (UTC) | instantáneas | estaciones | rondas por estación |
+|---|---|---|---|
+| 18:00 | 158 | 79 | 2 |
+| 20:00 | 790 | 79 | 10 |
+
+Una hora completa son **12 rondas × 79 estaciones = 948 filas**, así que ninguna de las dos horas está completa, y se explica:
+
+- **18:00 — solo 2 rondas.** Es la primera prueba del montaje: el colector se paró al rato de arrancar mientras comprobábamos que la base y el colector levantaban bien con Docker.
+- **No aparece la hora 19:00.** Es el hueco entre esa primera prueba y el arranque definitivo.
+- **20:00 — 10 rondas en vez de 12.** A las 20:28 se reconstruyó la imagen al fusionar el issue #6 (el bucle de rondas) y el contenedor estuvo parado hasta las 20:31. Desde ese arranque no se ha perdido ninguna ronda: una cada 300 s, y el log lo enseña.
+
+El final del log está en [collector_sample.log](logs/collector_sample.log) (una línea por ronda, con las filas recibidas y las insertadas).
+
 
 ## 6. Análisis
 

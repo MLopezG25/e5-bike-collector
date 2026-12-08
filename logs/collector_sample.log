@@ -1,0 +1,23 @@
+2026-12-08 20:03:33 INFO arrancando el colector con el feed https://api.citybik.es/gbfs/2/bicicorunha/gbfs.json
+2026-12-08 20:03:33 INFO conectado a la base de datos
+2026-12-08 20:03:33 INFO tablas creadas o ya existentes
+2026-12-08 20:03:34 INFO feeds del índice: free_bike_status, gbfs, gbfs_versions, station_information, station_status, system_information, vehicle_types
+2026-12-08 20:03:34 INFO estaciones guardadas: 79
+2026-12-08 20:03:34 INFO arranque terminado: 79 estaciones, ttl 0 s
+2026-12-08 20:03:34 INFO empiezo las rondas cada 300 s
+2026-12-08 20:03:34 INFO recibidas=79 insertadas=79 errores=0
+2026-12-08 20:08:34 INFO recibidas=79 insertadas=79 errores=0
+2026-12-08 20:13:35 INFO recibidas=79 insertadas=79 errores=0
+2026-12-08 20:18:35 INFO recibidas=79 insertadas=79 errores=0
+2026-12-08 20:23:35 INFO recibidas=79 insertadas=79 errores=0
+2026-12-08 20:28:35 INFO recibidas=79 insertadas=79 errores=0
+2026-12-08 20:31:07 INFO arrancando el colector con el feed https://api.citybik.es/gbfs/2/bicicorunha/gbfs.json
+2026-12-08 20:31:07 INFO conectado a la base de datos
+2026-12-08 20:31:07 INFO tablas creadas o ya existentes
+2026-12-08 20:31:08 INFO feeds del índice: free_bike_status, gbfs, gbfs_versions, station_information, station_status, system_information, vehicle_types
+2026-12-08 20:31:08 INFO estaciones guardadas: 79
+2026-12-08 20:31:08 INFO arranque terminado: 79 estaciones, ttl 0 s
+2026-12-08 20:31:08 INFO ronda: 79 filas recibidas, 79 insertadas
+2026-12-08 20:36:08 INFO ronda: 79 filas recibidas, 79 insertadas
+2026-12-08 20:41:08 INFO ronda: 79 filas recibidas, 79 insertadas
+2026-12-08 20:46:08 INFO ronda: 79 filas recibidas, 79 insertadas
