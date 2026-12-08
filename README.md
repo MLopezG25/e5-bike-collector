@@ -122,11 +122,34 @@ El final del log está en [collector_sample.log](logs/collector_sample.log), tal
 
 ## 6. Análisis
 
-(Pendiente: una o dos líneas por pregunta con el resultado principal. Las consultas están en `sql/` y los resultados en `notebooks/E5_analysis.ipynb`.)
+Las consultas están en `sql/` y los resultados se ven en [E5_analysis.ipynb](notebooks/E5_analysis.ipynb). Todos los números de abajo están comprobados ejecutando las consultas con PostgreSQL.
+
+- **Q1 (último estado).** En la última foto (domingo 12 de abril, 23:55) hay **cuatro** estaciones llenas al 100 % (Os Mallos, Obelisco, Ciudad Vieja y Oza) y **cinco** vacías (A Falperra, Castrillón, Cuatro Camiños, Eirís y Praza de Pontevedra).
+- **Q2 (a menudo vacías).** A Falperra es la que más fotos acumula sin bicis (16,62 %), seguida de Palexco (16,57 %), Cuatro Camiños (16,52 %), Agra do Orzán (15,86 %) y Eirís (15,76 %). Sin empates, `RANK` numera del 1 al 5 sin huecos.
+- **Q3 (mayor bajada).** Lo máximo que baja una estación en cinco minutos son 4 bicis: Paseo das Pontes el 8 de abril a las 08:00 y Elviña ese mismo día a las 17:20. Si no se filtra por “cinco minutos exactos”, `LAG` compara fotos a un lado y otro del hueco de la Q6 y aparece una bajada falsa de 11 bicis.
+- **Q4 (perfil diario).** Entre semana el mínimo de bicis está a las 9 (36,4 %) y el máximo a las 19 (63,6 %); el fin de semana el mínimo se retrasa a las 6 (38,2 %) y el máximo llega a las 18 (60,1 %).
+- **Q5 (media móvil).** El 9 de abril hay un hueco de 12:55 a 15:00. A las 15:00 la media por filas vale 9,62 (usa 13 fotos, casi todas de antes del hueco) y la media por tiempo vale 11,00 (solo la foto de esa hora). A las 15:30, `RANGE` ya usa 7 fotos y da 12,29. Con huecos, la media “de la última hora” de verdad es la de `RANGE`.
+- **Q6 (huecos).** Un único hueco de más de diez minutos: del 9 de abril 12:55 al 15:00, **2 h 05 min** sin guardar nada (unas 25 rondas perdidas). Cuadra con la Q5.
+- **Q7 (vaciadas).** Agra do Orzán es la que más veces se queda sin bicis (72), seguida de Riazor (66) y Elviña (64). A Falperra, la que más tiempo pasa vacía en la Q2, aquí es octava (52): se vacía menos veces pero tarda más en recibir bicis. Hay empate triple en el puesto 8, así que el siguiente salta al 11.
+- **Preguntas propias (Q8a y Q8b).** No usan la muestra sino `station_status`, los datos del colector. La **8a** (A) mide cuánto rato aguanta vacía una estación y a qué hora empiezan los vaciados, numerando cada tramo con un acumulado (`SUM ... OVER`); la **8b** (B) cuenta la rotación de cada estación (bicis que entran y salen con `LAG`) y quién gana o pierde bicis.
 
 ## 7. Uso de la IA
 
-(Pendiente: qué herramientas hemos usado, para qué, y cómo hemos comprobado los resultados.)
+Hemos usado **Cline** (un asistente de programación con Claude) como ayuda. En concreto, para:
+
+- escribir la primera versión de `collector.py` y de `schema.sql`, y repasar la sintaxis de las funciones de ventana (`ROW_NUMBER`, `RANK`, `LAG`, `SUM` como acumulado) antes de usarlas;
+- corregir detalles de conexión de SQLAlchemy con PostgreSQL y del manejo de `timestamptz`;
+- revisar el texto del README.
+
+**Cómo lo hemos comprobado nosotros** (nada se ha subido sin ejecutarlo antes):
+
+- `schema.sql` ejecutado **dos veces seguidas** en un PostgreSQL 16: la segunda pasada solo da `NOTICE ... already exists`.
+- El colector lanzado contra `mock_gbfs.py`: una ronda cada `max(EVERY_SECONDS, ttl)`, una línea de log por ronda; con el mock parado apunta el error y sigue vivo, al volver se recupera solo; con la base caída reintenta en vez de petar; y con una estación que no está en `station_information` se salta esa fila en vez de romper la clave foránea.
+- La muestra cargada dos veces: **49 740 filas** la primera vez y **0** la segunda (el CSV trae 49 780 con 40 repetidas a propósito).
+- Las siete consultas ejecutadas contra la muestra en PostgreSQL, y las dos preguntas propias contra la tabla `station_status` del colector: los números del apartado 6 son los que devuelven.
+- Un ensayo de fusión de todas las ramas antes de cada pull request y los notebooks ejecutados de principio a fin (*Restart & Run All*) antes de entregar.
+
+El asistente no decide por nosotros: cada consulta y cada trozo del colector los hemos leído y probado antes de aprobarlo en la revisión. En la Q3, por ejemplo, el comentario no avisaba de que sin el filtro de cinco minutos `LAG` compara fotos separadas por el hueco de la Q6; lo vimos al ejecutar la consulta sin ese filtro.
 
 ## 8. Evidencias
 
