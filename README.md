@@ -129,15 +129,18 @@ Las consultas están en `sql/` y los resultados se ven en [E5_analysis.ipynb](no
 - **Q3 (mayor bajada).** Lo máximo que baja una estación en cinco minutos son 4 bicis: Paseo das Pontes el 8 de abril a las 08:00 y Elviña ese mismo día a las 17:20. Si no se filtra por “cinco minutos exactos”, `LAG` compara fotos a un lado y otro del hueco de la Q6 y aparece una bajada falsa de 11 bicis.
 - **Q4 (perfil diario).** Entre semana el mínimo de bicis está a las 9 (36,4 %) y el máximo a las 19 (63,6 %); el fin de semana el mínimo se retrasa a las 6 (38,2 %) y el máximo llega a las 18 (60,1 %).
 - **Q5 (media móvil).** El 9 de abril hay un hueco de 12:55 a 15:00. A las 15:00 la media por filas vale 9,62 (usa 13 fotos, casi todas de antes del hueco) y la media por tiempo vale 11,00 (solo la foto de esa hora). A las 15:30, `RANGE` ya usa 7 fotos y da 12,29. Con huecos, la media “de la última hora” de verdad es la de `RANGE`.
-- **Q6 (huecos).** Un único hueco de más de diez minutos: del 9 de abril 12:55 al 15:00, **2 h 05 min** sin guardar nada (unas 25 rondas perdidas). Cuadra con la Q5.
+- **Q6 (huecos).** Un único hueco de más de diez minutos: del 9 de abril 12:55 al 15:00, **2 h 05 min** sin guardar nada, o sea **24 rondas perdidas** (las de 13:00 a 14:55). Cuadra con la Q5.
 - **Q7 (vaciadas).** Agra do Orzán es la que más veces se queda sin bicis (72), seguida de Riazor (66) y Elviña (64). A Falperra, la que más tiempo pasa vacía en la Q2, aquí es octava (52): se vacía menos veces pero tarda más en recibir bicis. Hay empate triple en el puesto 8, así que el siguiente salta al 11.
-- **Preguntas propias (Q8a y Q8b).** No usan la muestra sino `station_status`, los datos del colector. La **8a** (A) mide cuánto rato aguanta vacía una estación y a qué hora empiezan los vaciados, numerando cada tramo con un acumulado (`SUM ... OVER`); la **8b** (B) cuenta la rotación de cada estación (bicis que entran y salen con `LAG`) y quién gana o pierde bicis.
+- **Preguntas propias (Q8a y Q8b).** No usan la muestra sino `station_status`, los datos del colector. La **8a** (A) mide cuánto rato aguanta vacía una estación y a qué hora empiezan los vaciados, numerando cada tramo con un acumulado (`SUM ... OVER`): **Cantons - Alameda es la que más aguanta, un solo tramo de más de una hora sin bicis**, mientras que Plaza de Portugal es la que más veces se vacía pero se rellena en unos veinte minutos. La **8b** (B) cuenta la rotación de cada estación (bicis que entran y salen con `LAG`) y quién gana o pierde bicis: **en los 30 minutos que recogió B (22:03–22:33 hora local) se movieron 55 de las 79 estaciones; Plaza de Tabacos es la de más rotación (17 movimientos, casi todos salidas) y Parque del Agra es la que más gana (+6 bicis)**.
+
+  Como cada miembro recoge sus propios datos, el notebook está ejecutado con los datos de A: las tablas de la 8a y de la 8b salen de su `station_status`. El comentario de la 8b interpreta los 30 minutos recogidos por B, no los de esa ejecución.
 
 ## 7. Uso de la IA
 
-Hemos usado **Cline** (un asistente de programación con Claude) como ayuda. En concreto, para:
+Hemos usado **Cline** (un asistente de programación con Claude), y **Claude Code** en el caso de B. En concreto, para:
 
 - escribir la primera versión de `collector.py` y de `schema.sql`, y repasar la sintaxis de las funciones de ventana (`ROW_NUMBER`, `RANK`, `LAG`, `SUM` como acumulado) antes de usarlas;
+- entender el feed GBFS (el índice `gbfs.json`, el `ttl`, qué campos trae cada fichero) y como ayuda en la programación del colector y de las consultas;
 - corregir detalles de conexión de SQLAlchemy con PostgreSQL y del manejo de `timestamptz`;
 - revisar el texto del README.
 
