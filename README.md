@@ -155,11 +155,11 @@ El asistente no decide por nosotros: cada consulta y cada trozo del colector los
 
 | Apartado | Dónde se ve |
 |---|---|
-| Feed explorado | Sección 2 · [E5_explore_feed.ipynb](notebooks/E5_explore_feed.ipynb) |
-| Tablas y clave primaria | [schema.sql](schema.sql) · sección 3 |
+| Feed explorado | [Sección 2](#2-el-feed) · [E5_explore_feed.ipynb](notebooks/E5_explore_feed.ipynb) |
+| Tablas y clave primaria | [schema.sql](schema.sql) · [sección 3](#3-las-tablas) |
 | Colector | [collector.py](collector.py) · [collector_sample.log](logs/collector_sample.log) |
-| Docker | Sección 4 |
-| 24 horas de recogida | Sección 5 |
-| Carga idempotente | [E5_analysis.ipynb](notebooks/E5_analysis.ipynb), sección 1 |
+| Docker | [Sección 4](#4-docker) · [docker-compose.yml](docker-compose.yml) · [Dockerfile](Dockerfile) |
+| 24 horas de recogida | [Sección 5](#5-comprobación-de-la-recogida) (instantáneas por hora) |
+| Carga idempotente | [E5_analysis.ipynb](notebooks/E5_analysis.ipynb), sección 1 (segunda carga: 0 filas) |
 | Preguntas 1–8 | [sql/](sql/) · [E5_analysis.ipynb](notebooks/E5_analysis.ipynb), sección 2 |
 | Colaboración | [Tablero](https://github.com/users/MLopezG25/projects/4) · [Pull requests fusionadas](https://github.com/MLopezG25/e5-bike-collector/pulls?q=is%3Apr+is%3Amerged) |
