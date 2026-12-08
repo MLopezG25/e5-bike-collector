@@ -1,20 +1,20 @@
 # E5 · Bike collector
 
-Members: **A** = Mateo López García ([@MLopezG25](https://github.com/MLopezG25)) · **B** = Isma Lens ([@ilensf](https://github.com/ilensf))
+Miembros: **A** = Mateo López García ([@MLopezG25](https://github.com/MLopezG25)) · **B** = Isma Lens ([@ilensf](https://github.com/ilensf))
 
-Project board: [E5 Bike collector](https://github.com/users/MLopezG25/projects/4) · Merged pull requests: [Merged pull requests](https://github.com/MLopezG25/e5-bike-collector/pulls?q=is%3Apr+is%3Amerged)
+Tablero del proyecto: [E5 Bike collector](https://github.com/users/MLopezG25/projects/4) · Pull requests fusionadas: [Pull requests fusionadas](https://github.com/MLopezG25/e5-bike-collector/pulls?q=is%3Apr+is%3Amerged)
 
-## 1. How to run
+## 1. Cómo se ejecuta
 
-(Steps to start PostgreSQL and the collector with Docker, and to run the notebooks. Someone who has never seen the project must be able to follow them.)
+(Pendiente: los pasos para arrancar PostgreSQL y el colector con Docker y para lanzar los notebooks, de forma que alguien que no haya visto el proyecto pueda seguirlos.)
 
-## 2. The feed
+## 2. El feed
 
-El feed se lee por auto-discovery: el collector descarga `gbfs.json` y saca de ahí las URLs de `station_information` y `station_status`. El detalle está en [E5_explore_feed.ipynb](notebooks/E5_explore_feed.ipynb).
+El feed se lee por descubrimiento automático: el colector descarga `gbfs.json` y saca de ahí las URLs de `station_information` y `station_status`. El detalle está en [E5_explore_feed.ipynb](notebooks/E5_explore_feed.ipynb).
 
-| Field | File | Meaning | Stored in |
+| Campo | Fichero | Significado | Se guarda en |
 |---|---|---|---|
-| `station_id` | both | Identificador de la estación (texto, en el feed real es un hash). Une los dos ficheros. | `stations` y `station_status` (clave) |
+| `station_id` | los dos | Identificador de la estación (texto, en el feed real es un hash). Une los dos ficheros. | `stations` y `station_status` (clave) |
 | `name` | station_information | Nombre de la estación | `stations` |
 | `lat`, `lon` | station_information | Coordenadas (grados WGS84) | `stations` |
 | `capacity` | station_information | Número total de anclajes de la estación | `stations` |
@@ -28,38 +28,44 @@ El feed se lee por auto-discovery: el collector descarga `gbfs.json` y saca de a
 | `last_reported` | station_status | Momento (Unix, UTC) del último informe de la estación | `station_status` (clave, como `timestamptz`) |
 
 - **Número de estaciones:** 79 (25 en el feed simulado de `mock_gbfs.py`).
-- **`ttl`:** 0 en los tres ficheros del feed real: el feed no fija un tiempo mínimo entre peticiones, así que manda nuestro intervalo de 300 s (el collector espera `max(EVERY_SECONDS, ttl)`). El feed simulado usa `ttl` = 60.
+- **`ttl`:** 0 en los tres ficheros del feed real: el feed no fija un tiempo mínimo entre peticiones, así que manda nuestro intervalo de 300 s (el colector espera `max(EVERY_SECONDS, ttl)`). El feed simulado usa `ttl` = 60.
 - **Lo sorprendente:** en el feed real todas las estaciones tienen el mismo `last_reported` (es el momento en que Citybikes leyó el sistema, no un informe de cada estación). En varias estaciones bicis + anclajes libres no suma la capacidad: hay anclajes o bicis fuera de servicio que no cuentan como disponibles.
 
-## 3. Tables
+## 3. Las tablas
 
-(The tables of `schema.sql` and **why** you chose the primary key of `station_status`.)
+El esquema está en [schema.sql](schema.sql). Todo va con `CREATE TABLE IF NOT EXISTS`, así que se puede ejecutar las veces que haga falta.
+
+`stations` es una fila por estación, con `station_id` de clave.
+
+`station_status` es una fila por estación y momento, y la clave es `(station_id, last_reported)`. En el feed real todas las estaciones tienen el mismo `last_reported` en cada descarga (es el momento en que Citybikes leyó el sistema, no un informe por estación). Cada ronda guarda una foto nueva de todas las estaciones con ese `last_reported`; si dos rondas caen en el mismo instante, `ON CONFLICT DO NOTHING` descarta la segunda sin error, de modo que no se guarda dos veces la misma foto. Si la clave fuese solo `station_id`, cada ronda machacaría la anterior y se perdería el histórico. Un `id` autoincremental no me valía: la base no detectaría esos duplicados y habría que comprobarlos a mano antes de insertar.
+
+`last_reported` va como `timestamptz` y no como número, como pide el enunciado.
 
 ## 4. Docker
 
-(How the collector runs in Docker, what happens after an error or a reboot, where the data and the log are.)
+(Pendiente: cómo corre el colector en Docker, qué pasa si hay un error o se reinicia el equipo, y dónde quedan los datos y el log.)
 
-## 5. 24-hour check
+## 5. Comprobación de 24 horas
 
-(The query that counts snapshots per hour, its result as a table, and the explanation of any hour with fewer rows than expected. The end of the log is in `logs/collector_sample.log`.)
+(Pendiente: la consulta que cuenta las instantáneas por hora, el resultado en una tabla y la explicación de las horas con menos filas de las esperadas. El final del log está en `logs/collector_sample.log`.)
 
-## 6. Analysis
+## 6. Análisis
 
-(One or two lines per question with the main result. The queries are in `sql/` and the results in `notebooks/E5_analysis.ipynb`.)
+(Pendiente: una o dos líneas por pregunta con el resultado principal. Las consultas están en `sql/` y los resultados en `notebooks/E5_analysis.ipynb`.)
 
-## 7. Use of AI
+## 7. Uso de la IA
 
-(Tools you used, for what, and how you checked the results.)
+(Pendiente: qué herramientas hemos usado, para qué, y cómo hemos comprobado los resultados.)
 
-## 8. Evidence
+## 8. Evidencias
 
-| Item | Where it can be seen |
+| Apartado | Dónde se ve |
 |---|---|
-| Feed explored | Section 2 · [E5_explore_feed.ipynb](notebooks/E5_explore_feed.ipynb) |
-| Tables and primary key | [schema.sql](schema.sql) · section 3 |
-| Collector | [collector.py](collector.py) · [collector_sample.log](logs/collector_sample.log) |
-| Docker | Section 4 |
-| 24 hours of collection | Section 5 |
-| Idempotent load | [E5_analysis.ipynb](notebooks/E5_analysis.ipynb), section 1 |
-| Questions 1–8 | [sql/](sql/) · [E5_analysis.ipynb](notebooks/E5_analysis.ipynb), section 2 |
-| Collaboration | (link to the board) · (link to the merged pull requests) |
+| Feed explorado | Sección 2 · [E5_explore_feed.ipynb](notebooks/E5_explore_feed.ipynb) |
+| Tablas y clave primaria | [schema.sql](schema.sql) · sección 3 |
+| Colector | [collector.py](collector.py) · [collector_sample.log](logs/collector_sample.log) |
+| Docker | Sección 4 |
+| 24 horas de recogida | Sección 5 |
+| Carga idempotente | [E5_analysis.ipynb](notebooks/E5_analysis.ipynb), sección 1 |
+| Preguntas 1–8 | [sql/](sql/) · [E5_analysis.ipynb](notebooks/E5_analysis.ipynb), sección 2 |
+| Colaboración | [Tablero](https://github.com/users/MLopezG25/projects/4) · [Pull requests fusionadas](https://github.com/MLopezG25/e5-bike-collector/pulls?q=is%3Apr+is%3Amerged) |
