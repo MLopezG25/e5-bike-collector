@@ -85,9 +85,11 @@ Los dos tienen `restart: unless-stopped`: si el colector falla o el equipo se re
 
 El colector no para nunca por un error: cada fallo va al log y se reintenta en la ronda siguiente. El bucle de rondas pide `station_status` cada `max(EVERY_SECONDS, ttl)` segundos (300 s con el feed real, que publica `ttl` 0), inserta con `ON CONFLICT DO NOTHING` y apunta en el log una línea por ronda con las filas recibidas y las insertadas.
 
+Las estaciones también se refrescan solas: al arrancar se leen de `station_information`, y **cada hora** el colector vuelve a pedir ese fichero y actualiza `stations` con `INSERT ... ON CONFLICT (station_id) DO UPDATE`, así que una estación nueva o un cambio de nombre, de coordenadas o de anclajes entra sin reiniciar el contenedor. Si en una ronda aparece una estación que no estaba en `station_information`, se recarga ese fichero antes de insertar; y si aun así no está, esa fila se salta y se apunta en el log, para no romper la clave foránea de `station_status`.
+
 ## 5. Comprobación de la recogida
 
-El colector lleva guardando datos desde el **8 de diciembre a las 18:19 UTC**. El ejercicio se entrega el mismo día, así que **no hay 24 horas de recogida**: esta comprobación se hace con las **2 horas** que hay hasta la última foto de la tabla (20:45 UTC). El contenedor se queda corriendo con `restart: unless-stopped`, de modo que la serie sigue creciendo después de la entrega; lo que hay aquí es lo que estaba guardado al escribir esto.
+El colector lleva guardando datos desde el **8 de diciembre a las 18:19 UTC**. El ejercicio se entrega el mismo día, así que **no hay 24 horas de recogida**: esta comprobación se hace con las horas que hay hasta la última foto de la tabla (21:56 UTC). El contenedor se queda corriendo con `restart: unless-stopped`, de modo que la serie sigue creciendo después de la entrega; lo que hay aquí es lo que estaba guardado al escribir esto.
 
 La consulta que cuenta las instantáneas por hora:
 
@@ -107,14 +109,15 @@ Resultado:
 |---|---|---|---|
 | 18:00 | 158 | 79 | 2 |
 | 20:00 | 790 | 79 | 10 |
+| 21:00 | **948** | 79 | **12** |
 
-Una hora completa son **12 rondas × 79 estaciones = 948 filas**, así que ninguna de las dos horas está completa, y se explica:
+Una hora completa son **12 rondas × 79 estaciones = 948 filas**. La hora 21:00 está completa, que es justo lo que se quiere ver: una hora entera sin huecos, con una ronda cada 300 s. Las otras dos están cojas y se explica por qué:
 
 - **18:00 — solo 2 rondas.** Es la primera prueba del montaje: el colector se paró al rato de arrancar mientras comprobábamos que la base y el colector levantaban bien con Docker.
 - **No aparece la hora 19:00.** Es el hueco entre esa primera prueba y el arranque definitivo.
-- **20:00 — 10 rondas en vez de 12.** A las 20:28 se reconstruyó la imagen al fusionar el issue #6 (el bucle de rondas) y el contenedor estuvo parado hasta las 20:31. Desde ese arranque no se ha perdido ninguna ronda: una cada 300 s, y el log lo enseña.
+- **20:00 — 10 rondas en vez de 12.** A las 20:28 se reconstruyó la imagen al fusionar el issue #6 (el bucle de rondas) y el contenedor estuvo parado hasta las 20:31. Desde ese arranque no se ha perdido ninguna ronda.
 
-El final del log está en [collector_sample.log](logs/collector_sample.log) (una línea por ronda, con las filas recibidas y las insertadas).
+El final del log está en [collector_sample.log](logs/collector_sample.log): una línea por ronda del `collector.py` actual, con las filas recibidas y las insertadas. Ahí se ve también el refresco horario de las estaciones (`21:41:27 INFO estaciones guardadas: 79`), que es lo que se cuenta en la sección 4.
 
 
 ## 6. Análisis
